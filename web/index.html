@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共读 · Dialog Folio</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+<button data-do="home" class="brand" title="所有对话">共读<i>。</i></button>
+<nav id="nav" aria-label="阅读导航"></nav>
+</div></header>
+<main>
+<section id="heading"></section>
+<article id="page"></article>
+<footer><button id="status" aria-live="polite">仅存本机</button><button data-do="help">如何接入对话</button></footer>
+</main>
+<dialog id="panel"><div class="row"><h2 id="panelTitle"></h2><button data-do="close" aria-label="关闭" class="close">×</button></div>
+<form id="form"></form><div role="alert" id="error"></div></dialog>
+<div id="tools" hidden></div>
+<div id="toast" role="status" hidden></div>
+</body></html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env*
+.venv/
+*.db*
+*.sqlite*
+data/
+private/
+*.log
+*.jsonl
+*.json
+*.png
+*.jpg
+*.pdf
+!examples/demo.json
