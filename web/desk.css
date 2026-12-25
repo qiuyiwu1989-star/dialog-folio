@@ -1,7 +1,7 @@
 /* Fixed margins and a single, naturally scrolling manuscript. */
 :root{--head:72px;--rule:#dfd5c4;--rail:#f3eee3;--face:#fbf8f2;--rust:#a84112;--soft:#eae0ca}
 body:not(.desk) .onlyDesk,#veil{display:none}
-.identity,.brand,.tray,.gutter,.marginTitle,.inkline,.toolset,.counter,#heading>div,.sideFoot,.sideEnd{display:flex;align-items:center;gap:14px}
+.identity,.brand,.tray,.gutter,.inkline,.toolset,.counter,#heading>div,.sideFoot{display:flex;align-items:center;gap:14px}
 .identity,.tray{min-width:0}
 .brand{font-size:23px;gap:9px;letter-spacing:.04em;flex-shrink:0}
 .brand svg{width:32px;height:32px;fill:#ba501e}
@@ -9,47 +9,33 @@ body:not(.desk) .onlyDesk,#veil{display:none}
 #name{border-left:1px solid var(--line);padding:0 0 0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font:600 17px/1.6 var(--song)}
 .desk{background:var(--face);--lw:0px;--rw:0px}
 .desk.hasLeft{--lw:clamp(260px,20vw,320px)}
-.desk.hasRight{--rw:clamp(284px,23vw,360px)}
+.desk.hasRight{--rw:clamp(248px,20vw,315px)}
 .desk header{z-index:6;background:var(--face)}
 .desk .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);max-width:none;padding:0 2.1vw;height:var(--head)}
 .desk nav{height:100%;gap:30px}
-.desk nav button{height:100%;padding:2px 1px 0;font-size:15px;border-bottom:3px solid transparent;box-shadow:none}
+.desk nav button{height:100%;padding:2px 1px 0;font-size:16px;border-bottom:2px solid transparent;box-shadow:none}
 .desk nav button.active{border-color:#cf5a23;font-weight:600}
-.desk nav small{display:inline-block;margin-left:6px;border-radius:20px;font:12px/19px system-ui;min-width:21px;background:var(--rail)}
 .tray{justify-content:flex-end;gap:20px}
 #live{font-size:12px;color:var(--dim)}
 #live:before{content:"";display:inline-block;width:7px;height:7px;background:#809578;border-radius:50%;margin-right:7px}
 .handoff{font-size:14px;border-radius:7px;color:var(--white);background:#26231f;padding:9px 19px}
 .handoff:hover{background:#413a30;color:white}
-.handoff span{margin-left:6px}
 .desk main{margin:0 var(--rw) 0 var(--lw);padding:0;max-width:none;min-width:0}
-.desk #heading{position:sticky;top:var(--head);z-index:4;display:flex;justify-content:space-between;align-items:center;height:54px;background:var(--face);border-bottom:1px solid var(--rule);margin:0;padding:0 clamp(14px,2vw,38px);font-size:14px;color:var(--dim)}
+.desk #heading{position:sticky;top:var(--head);z-index:4;display:flex;justify-content:space-between;align-items:center;height:62px;background:var(--face);margin:0;padding:0 clamp(14px,2vw,38px);font-size:14px;color:var(--dim)}
 #heading>div{gap:14px}
 .gutter{gap:5px}
 .desk button svg:not(.brand svg){width:18px;height:18px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
-.gutter span{display:none}
 .counter{gap:8px;font-variant-numeric:tabular-nums}
 .counter button{font-size:18px;color:var(--rust)}
 .more{font-weight:600;letter-spacing:1.6px}
-.quick.active{color:var(--rust);box-shadow:0 1px var(--rust)}
 .desk #page,.desk footer{max-width:850px;margin:auto}
 .desk #page{padding:0 clamp(28px,4vw,66px)}
 .desk:not([data-view=read]) #page{padding-top:24px}
 .desk footer{padding:22px clamp(28px,4vw,66px) 40px;margin-top:36px}
-#paper{position:relative;isolation:isolate;padding:32px clamp(28px,4vw,66px) 40px;margin:0 clamp(-66px,-4vw,-28px)}
-.meta{display:flex;justify-content:space-between;align-items:center;gap:14px;color:var(--rust);font-size:13px;letter-spacing:.04em}
-.meta button{font:inherit;text-align:left;padding:0}
-.meta button:last-child{font-size:12px;flex-shrink:0;color:var(--dim)}
-#paper h1{font-size:clamp(28px,2.4vw,36px);margin:9px 0 23px;line-height:1.5;letter-spacing:.025em}
-.by{justify-content:flex-start;gap:10px;margin:25px 0 14px;color:var(--ink);font-size:14px}
-.by span{display:none}
-.by button{margin-left:auto;font-size:13px;color:var(--dim)}
-.by button:hover,.meta button:hover{color:var(--rust)}
-.avatar{border-radius:50%;font:600 13px/29px var(--song);width:29px;text-align:center;background:#e9d9b6}
-.avatar.assistant{color:#354939;background:#d8e3d4}
-.avatar.peer{background:#d6e1e4}
-.desk .body{white-space:normal;font-size:17px;line-height:1.95;letter-spacing:.022em}
-.desk .body.user{font:500 19px/1.92 var(--song);padding:4px 0 4px 18px;border-left:3px solid #d3b595;margin-bottom:32px}
+#paper{position:relative;isolation:isolate;padding:16px clamp(28px,4vw,66px) 40px;margin:0 clamp(-66px,-4vw,-28px)}
+#paper h1{font-size:clamp(30px,2.65vw,38px);margin:0 0 30px;line-height:1.5;letter-spacing:.025em}
+.desk .body{white-space:normal;font-size:18px;line-height:1.95;letter-spacing:.025em}
+.desk .body.user{font:500 20px/1.92 var(--song);padding:4px 0 4px 18px;border-left:3px solid #d3b595;margin-bottom:32px}
 .body p{margin:0 0 1em;white-space:pre-wrap}
 .body p:last-child{margin-bottom:0}
 .body hr{border:0;border-top:1px solid var(--rule);margin:26px 0}
@@ -76,53 +62,29 @@ body[data-tool=erase] #drawing [data-stroke]:hover{opacity:.45;stroke-width:8px}
 .desk aside{position:fixed;top:var(--head);bottom:0;background:var(--rail);z-index:5;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d6cdbb transparent}
 #outline,#margin{display:none}
 .hasLeft #outline{display:flex;flex-direction:column;left:0;width:var(--lw);padding:22px 16px 0;border-right:1px solid var(--rule)}
-.findbar #find{font-size:14px;padding:10px 12px 10px 36px;margin:0 0 14px;border-radius:8px}
-.findbar{position:relative}
-.findbar:before,.findbar:after{content:"";position:absolute;z-index:1;pointer-events:none}
-.findbar:before{left:13px;top:14px;border:1.5px solid var(--dim);width:10px;height:10px;border-radius:50%}
-.findbar:after{left:23px;top:26px;height:1.5px;width:6px;background:var(--dim);transform:rotate(45deg)}
-.summary{font-size:13px;padding:0 5px 7px}
-#filters{font-size:13px;gap:16px;padding:0 5px 10px;justify-content:flex-start;border-bottom:1px solid var(--line)}
-#filters button:last-child{margin-left:auto;font-size:12px}
 #toc{flex:1;max-height:none;margin:0;min-height:110px;overflow-y:auto}
-#toc details{border-bottom:1px solid var(--line);padding:3px 0 7px}
-#toc summary{cursor:pointer;list-style:none;font-size:14px;display:flex;align-items:baseline;gap:7px;padding:10px 6px}
+#toc details{border:0;padding:2px 0 4px}
+#toc summary{cursor:pointer;list-style:none;font-size:16px;display:flex;align-items:baseline;gap:11px;padding:10px 6px}
 #toc summary::-webkit-details-marker{display:none}
 #toc summary:before{display:inline-block;width:5px;height:5px;content:"";border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(-45deg)}
 #toc details[open] summary:before{transform:translateY(-3px) rotate(45deg)}
-#toc summary small{margin-left:auto}
-#toc button{align-items:baseline;background:none;border:none;border-radius:7px;font-size:14px;line-height:1.6;gap:5px;padding:9px 7px 9px 20px;position:relative}
+#toc button{align-items:baseline;background:none;border:none;border-radius:6px;font-size:15px;line-height:1.65;gap:5px;padding:10px 9px 10px 24px;position:relative}
 #toc button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #toc button:hover{background:#ebe4d6}
 #toc button.active{background:var(--soft)}
 #toc button.active:before{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--rust);left:7px;top:17px}
-#toc time{font-size:11px;color:#716655}
-.sideFoot,.sideEnd{justify-content:space-between;border-top:1px solid var(--line);font-size:13px;color:var(--dim);padding:12px 2px}
+.sideFoot{justify-content:space-between;border-top:1px solid var(--line);font-size:15px;color:var(--dim);padding:12px 2px}
 .hasRight #margin{display:block;right:0;width:var(--rw);border-left:1px solid var(--rule);padding:22px 20px 0}
-.marginTitle{justify-content:space-between;margin:5px 0 13px}
-.marginTitle h3{font-size:20px}
-#brush{border:1px solid var(--line);background:var(--face);border-radius:10px;padding:12px 12px 14px;margin-bottom:28px}
+#brush{padding:0 0 18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
 .toolset,.inkline{justify-content:space-between;gap:5px}
-.toolset button{display:flex;flex-direction:column;align-items:center;font-size:13px;flex:1;gap:5px;border-radius:5px;padding:8px 0}
-.toolset button.active{background:#f1e4d2}
-.inkline{border-top:1px solid var(--rule);margin:12px 0 8px;padding:12px 3px 0}
 .inkline button[data-do=color]{padding:0;width:15px;height:15px;border-radius:50%;background:var(--hue)}
 .inkline .active{outline:1px solid var(--hue);outline-offset:2px}
 #weight{font-size:13px;max-width:52px;padding:3px;margin:0}
-#tip{font-size:13px;margin:0 3px}
 #inkStatus[data-do=retryInk]{color:var(--rust)}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px;color:var(--dim);margin:12px 0 30px}
-.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#dfb54a}
-.legend .key1:before{background:#87a373}.legend .key2:before{background:#d38e67}.legend .key3:before{background:#88aeb9}
 .reread{font-size:15px;text-align:left;width:100%;border-top:1px solid var(--line);padding:14px 0}
-#margin .note{padding:12px 0 0;margin:14px 0;font-size:15px}
-#margin .note .actions{gap:4px 12px;font-size:13px}
-#margin .quote{font-size:15px;max-height:150px}
-.sideEnd{margin-top:32px}
 @media(max-width:1100px){
  .desk.hasRight{--rw:0px}
  .hasRight #margin{width:min(345px,90vw);z-index:9}
- .gutter span{display:inline}
  #live{display:none}
  .desk nav{gap:20px}
  .desk #heading>div{gap:11px}
@@ -131,14 +93,13 @@ body[data-tool=erase] #drawing [data-stroke]:hover{opacity:.45;stroke-width:8px}
  :root{--head:60px}
  .desk.hasLeft{--lw:0px}
  .hasLeft #outline{width:min(325px,90vw);z-index:9}
- #name,.quick{display:none}
+ #name{display:none}
  .brand{font-size:18px;gap:6px}
  .brand svg{width:26px;height:26px}
  .desk .wrap{padding:0 14px;gap:10px}
  .desk nav{gap:14px}
  .desk nav button{font-size:14px}
  .handoff{font-size:13px;padding:6px 10px}
- .handoff span{display:none}
  #paper{margin:0 -20px;padding:24px 20px}
  .desk #page{padding:0 20px}
  #tools{position:fixed}
@@ -147,8 +108,7 @@ body[data-tool=erase] #drawing [data-stroke]:hover{opacity:.45;stroke-width:8px}
  .desk .wrap{display:flex;gap:8px}
  .desk .brand{font-size:0;gap:0}
  .desk nav{gap:11px}
- .desk nav small{display:none}
- .desk nav button{font-size:13px}
+ .desk nav button{font-size:14px}
  .handoff{padding:6px 7px;font-size:12px}
  .desk #heading{height:46px;padding:0 14px;font-size:13px}
  .desk #heading>div{gap:9px}
@@ -157,21 +117,102 @@ body[data-tool=erase] #drawing [data-stroke]:hover{opacity:.45;stroke-width:8px}
  .desk .body.user{font-size:18px}
  #paper h1{font-size:26px}
  .body h2{font-size:21px}
- .meta{font-size:12px}
- .meta button:last-child{font-size:11px}
- .desk .by{gap:7px}
- .desk .by button{flex-shrink:0}
  #draft{padding:12px}
 }
-@media(max-width:389px){.latest,.gutter span{display:none}.desk nav{gap:6px}.desk .wrap{padding:0 9px}}
+@media(max-width:389px){.desk nav{gap:6px}.desk .wrap{padding:0 9px}}
 .overlay #veil{display:block;position:fixed;inset:0;z-index:7;width:100%;height:100%;background:#231b143c}
 .overlay{overflow:hidden}
 :root{scroll-padding-top:calc(var(--head) + 70px)}
-#filters{gap:10px}
-#inkNote{font-size:13px}
 #inkNote:hover{text-decoration:underline}
 .done{display:none}
 body:is([data-tool=pen],[data-tool=erase],[data-tool=circle]) .done{display:block;color:var(--rust)}
-body:is([data-tool=pen],[data-tool=erase],[data-tool=circle]) .latest{display:none}
-@media(max-width:1180px){#heading .quick{display:none}}
+
 @media(max-width:400px){.desk #heading>div{gap:6px}.desk #heading{padding-inline:10px}.desk #heading .counter{gap:4px}}
+/* Keep secondary actions close to the text they affect. */
+#filters{gap:6px;padding:0 4px 16px;font-size:16px;border-bottom:1px solid var(--rule)}
+#filters b{font:600 20px var(--song);color:var(--ink);margin-right:auto}
+#filters #groupBy{width:auto;font-size:15px;padding:4px 2px;border:none;background:transparent;cursor:pointer;margin:0}
+#filters button,.gutter,.counter button,.more{min-width:32px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+#filters button[data-do=reverse]{font-size:20px}
+#searchBox{padding-top:14px}
+#searchBox #find{margin:0;padding:8px 10px;font-size:16px}
+#searchBox #total{font-size:14px;display:block;margin-top:6px}
+#toc{margin-top:13px}
+#toc details:not([open]) summary b{font-weight:400}
+#toc summary{cursor:pointer}
+#toc summary:hover{color:var(--rust)}
+#toc button.active:before{top:19px}
+#toc details[open]{margin-bottom:8px}
+.desk #heading{font-size:16px}
+.counter{gap:2px}
+.counter button:not(.arr){font-size:15px;color:var(--dim)}
+.counter button.arr{font-size:20px;color:var(--dim)}
+.counter button:hover,.more:hover{color:var(--rust)}
+.desk #heading>div:last-child{gap:10px}
+.desk .by{margin:34px 0 10px;font:600 16px/1.5 system-ui,sans-serif;color:var(--dim);gap:0}
+.by button{font:inherit;text-align:left}
+.by button:hover{color:var(--rust)}
+.desk #paper .body p{margin-bottom:1.1em}
+.desk #paper .body p:last-child{margin-bottom:0}
+.desk .body.user{padding-left:20px;margin-bottom:24px}
+.desk .paging{font-size:16px}
+.toolset button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0;gap:8px;font-size:15px;border-radius:8px}
+.toolset button.active{background:var(--soft)}
+.desk .toolset button svg{width:21px;height:21px}
+.inkline{display:flex;gap:6px;margin-top:16px;justify-content:flex-end;align-items:center}
+.colors{display:flex;justify-content:space-between;align-items:center;flex:1;gap:4px;margin:0 5px}
+.inkline button[data-do=undo],.inkline button[data-do=redo]{width:26px}
+body[data-tool=select] .inkline,body[data-tool=erase] .colors,#inkStatus:empty{display:none}
+#inkStatus,#inkNote{font-size:15px;margin-top:10px}
+.thoughtLink{display:block;width:100%;text-align:left;padding:10px 0;color:var(--rust);font-size:16px}
+.revisit{margin-top:16px;font-size:16px;color:var(--dim)}
+.revisit summary{cursor:pointer;padding:10px 0}
+.revisit[open] summary{margin-bottom:10px}
+.reread{color:var(--ink)}
+.note .row,.note .actions,#margin .actions{font-size:15px}
+.note .actions{justify-content:flex-start;gap:16px}
+.note button.quote{display:block;width:100%;text-align:left;white-space:pre-wrap;font-size:16px;line-height:1.8;max-height:10em}
+.note button.quote:hover{color:var(--rust)}
+.note summary{cursor:pointer;color:var(--dim);font-size:15px}
+#margin .note{margin:16px 0;padding-top:10px;font-size:16px}
+#margin .note .row{gap:6px}
+#margin h3{font-size:21px;margin:6px 0 16px}
+.note .more{font-size:17px}
+#panel .row,#panel label,#panel .dim,#panel small,#panel time{font-size:15px}
+.moreList{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin:4px 0 20px}
+.moreList button{text-align:left;border-bottom:1px solid var(--rule);padding:12px 0;font-size:16px}
+.detailRow{border-top:1px solid var(--rule);margin-top:14px;padding:16px 0 0}
+.clip{margin:10px 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#tools{font-size:16px}
+#page .entry h2{font-size:24px}
+#page .entry .row,#heading .dim{font-size:16px}
+@media(max-width:820px){
+ .desk #heading{height:50px;padding:0 15px}
+ #paper{padding-top:10px}
+ .desk #heading>div:last-child{gap:6px}
+ .counter button:not(.arr){font-size:14px}
+}
+@media(max-width:580px){
+ .desk .body{font-size:17px}
+ .desk .body.user{font-size:19px}
+ .desk nav button{font-size:15px}
+ #tools{font-size:15px}
+ .counter button,.gutter,.more{min-width:28px}
+ #paper h1{margin-bottom:22px}
+ .desk #heading>div:last-child{gap:4px}
+}
+@media(max-width:370px){
+ .desk nav button{font-size:14px}
+ .desk #heading>div:last-child{gap:2px}
+ .counter{gap:0}
+}
+.desk #page>.row>h1{color:var(--ink)}
+.desk #page>.row{font-size:16px}
+.desk #page #kind{padding:7px 12px;font-size:16px}
+.desk footer{border:0;justify-content:center;margin-top:4px;padding-top:10px}
+.desk #helpLink,.desk #status:not(.alert){display:none}
+.desk .revisit summary{list-style:none;display:flex;align-items:center;gap:10px}
+.revisit summary::-webkit-details-marker{display:none}
+.revisit summary:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.revisit[open] summary:before{transform:rotate(45deg)}
+#inkStatus:empty{display:none}

@@ -64,9 +64,11 @@ async function change(op){
 function dirty(){return !!$('draft')&&$('draft').value!==doc?.draft}
 function status(){
  $('status').textContent=pending?'有新内容，点此更新':dirty()?'书稿尚未保存':doc?.error||(doc?.following?'持续接入中 · 仅存本机':'仅存本机')
- $('live').textContent=pending?'有新内容':dirty()?'稿件待保存':doc?.error?'接入暂停':doc?.following?'本机同步':'仅存本机'
+ $('live').textContent=pending?'有新内容':doc?.error?'接入暂停':doc?.following?'本机同步':'仅存本机'
+ $('live').hidden=!pending&&!doc?.error
  $('live').title=$('status').textContent
  $('live').dataset.do=pending?'sync':''
+ $('status').classList.toggle('alert',!!(pending||doc?.error))
  $('status').dataset.do=pending?'sync':''
 }
 function dialog(name,html,ok,submit){
@@ -125,8 +127,8 @@ function library(){
  doc=null;current='';rounds=[];pending=false;view='read'
  document.title='共读 · Dialog Folio'
  $('nav').innerHTML=btn('new','新建对话 ＋','','accent')
- $('heading').innerHTML=`<div class="eyebrow">DIALOG FOLIO</div><h1>我的对话</h1><p class="dim">沿着原话回看思路，留下判断，带进下一轮讨论。</p>`
- $('page').innerHTML=books.length?books.map(b=>`<button class="entry" data-do="book" data-val="${b.id}"><small>${pretty(b.updated)} 更新　${b.following?'· 持续接入':''}</small><h2>${esc(b.title)}</h2><div class="row"><span>${b.amount} 条发言</span><span class="accent">继续阅读 →</span></div></button>`).join(''):`<div class="actions">${btn('new','新建对话','','primary')}${btn('demo','试读一段街道观察 →')}</div>`
+ $('heading').innerHTML=`<div class="eyebrow">DIALOG FOLIO</div><h1>我的对话</h1><p class="dim">圈出一句原话，写下自己的判断，下次从这里接着聊。</p>`
+ $('page').innerHTML=books.length?books.map(b=>`<button class="entry" data-do="book" data-val="${b.id}"><h2>${esc(b.title)}</h2><div class="row"><span>${b.amount} 条发言</span><span class="accent">继续阅读 →</span></div></button>`).join(''):`<div class="actions">${btn('new','新建对话','','primary')}${btn('demo','试读一段街道观察 →')}</div>`
  status()
 }
 function openRound(id){
@@ -137,11 +139,18 @@ function openRound(id){
  view='read';render();window.scrollTo(0,0)
 }
 function card(n){
+ const quote=esc(n.quote),reply=n.replies.length
+ const action=view==='write'?btn('cite','引用到稿中',n.id,'accent'):btn('note','编辑',n.id)
+ return `<section class="note" id="n${n.id}"><div class="row"><b class="accent">${n.kind}${n.carry&&view!=='notes'?' · 下一轮':''}</b>
+ <button data-do="noteMenu" data-val="${n.id}" aria-label="批注操作" class="more">···</button></div>
+ <button class="quote" title="回到原句" data-do="locate" data-val="${n.id}">${quote}</button>${n.text?`<div class="thought">${esc(n.text)}</div>`:''}
+ ${reply?`<details><summary>${reply} 条回复</summary>`+n.replies.map(p=>`<div class="reply"><small>${esc(p.author)}</small><div class="thought">${esc(p.text)}</div></div>`).join('')+'</details>':''}
+ <div class="actions">${action}${view==='notes'?btn('carry',n.carry?'移出下轮':'带入下轮',n.id):view==='read'?btn('reply','回复',n.id):''}</div></section>`
+}
+function noteMenu(n){
  const r=original(n.mid)
- return `<section class="note" id="n${n.id}"><div class="row"><b class="accent">${n.kind}${n.carry?' · 下一轮':''}</b><small>${esc(who(r))}　${pretty(r.time)}</small></div>
- <div class="quote">${esc(n.quote)}</div><div class="thought">${esc(n.text)}</div>
- ${n.replies.map(p=>`<div class="reply"><small>${esc(p.author)} · ${pretty(p.time)}</small><div class="thought">${esc(p.text)}</div></div>`).join('')}
- <div class="actions">${btn('locate','原文',n.id)}${btn('note','编辑',n.id)}${btn('reply','回复',n.id)}${btn('carry',n.carry?'移出下轮':'带入下轮',n.id)}${btn('cite','引用到稿中',n.id)}</div></section>`
+ dialog('这条批注',`<div class="row"><b>${esc(who(r))}</b><time>${pretty(r.time)}</time></div><div class="quote">${esc(n.quote)}</div>
+ <div class="moreList">${btn('note','编辑批注',n.id)}${btn('reply','回复',n.id)}${btn('carry',n.carry?'移出下轮':'带入下轮',n.id)}${btn('cite','引用到共写稿',n.id)}</div>`)
 }
 function render(){
  const t=active(),index=rounds.indexOf(t),page=$('page')
@@ -155,11 +164,11 @@ function render(){
   page.innerHTML=`<h1>从第一句话开始</h1><div class="actions">${btn('append','写下第一问','','primary')}${btn('import','导入对话')}</div>`
  }else if(view==='notes'){
   const list=doc.notes.filter(n=>!filter||(filter==='下一轮'?n.carry:n.kind===filter))
-  page.innerHTML=`<h1>批注与讨论</h1><div class="row"><select id="kind" aria-label="筛选">${options(['全部批注',...kinds,'下一轮'],filter)}</select>${btn('handoff',`下一轮讨论 · ${doc.notes.filter(n=>n.carry).length} ↗`,'','accent')}</div>`+
+  page.innerHTML=`<div class="row"><h1>我的批注</h1><select id="kind" aria-label="筛选">${options(['全部批注',...kinds,'下一轮'],filter)}</select></div>`+
    (list.length?list.slice().reverse().map(card).join(''):'<p class="dim">选中原文中的一句话，标出重点或写下想法。</p>')
   $('kind').onchange=e=>{filter=e.target.selectedIndex?e.target.value:'';render()}
  }else{
-  page.innerHTML=`<h1>共写稿</h1><label>引用页边批注，或直接开始写作。<textarea id="draft" rows="12">${esc(doc.draft)}</textarea></label><div class="actions">${btn('save','保存书稿','','primary')}${btn('download','导出 Markdown','draft')}<small id="saved">已保存至本机</small></div>`
+  page.innerHTML=`<div class="row"><h1>共写稿</h1>${btn('download','导出稿件','draft')}</div><label><textarea id="draft" aria-label="共写稿" placeholder="从一句话开始…" rows="12">${esc(doc.draft)}</textarea></label><div class="actions"><small id="saved"></small></div>`
   $('draft').oninput=()=>{$('saved').textContent=dirty()?'尚未保存':'已保存至本机';status()}
  }
  renderMargin(notes)
@@ -206,12 +215,26 @@ function citation(n){
  return `> ${n.quote.replaceAll('\n','\n> ')}\n\n— ${who(r)} · ${pretty(r.time)} · [原文](${location.origin}/#${doc.id}/${r.id})\n\n${n.kind}　${n.text}\n`+
   n.replies.map(p=>`\n${p.author}（${pretty(p.time)}）　${p.text}\n`).join('')
 }
+// Messages are append-only. Keep a compact reference while drafting.
+function draftCitation(n){
+ const r=original(n.mid)
+ const ref='〔原文·'+(doc.messages.indexOf(r)+1)+'〕'
+ const quote='> '+n.quote.replaceAll('\n','\n> ')+'　'+ref
+ const discussion=n.replies.map(p=>p.author+'　'+p.text)
+ return [quote,n.kind+'　'+n.text,...discussion].join('\n\n')+'\n'
+}
+function exportDraft(){
+ return doc.draft.replace(/〔原文·([1-9]\d*)〕/g,(token,num)=>{
+  const m=doc.messages[Number(num)-1]
+  return m?'['+token+']('+location.origin+'/#'+doc.id+'/'+m.id+')':token
+ })
+}
 function markdown(what){
  const title='# '+doc.title+'\n\n'
- if(what==='draft')return title+doc.draft
+ if(what==='draft')return title+exportDraft()
  if(what==='next')return title+'## 下一轮讨论\n\n以下是我选中的原话、批注与回复。请区分引用内容和我的判断，逐条讨论。\n\n'+doc.notes.filter(n=>n.carry).map(citation).join('\n---\n\n')
  return title+rounds.map(t=>`## ${t.title} · ${t.topic}\n\n`+t.items.map(r=>`### ${who(r)} · ${pretty(r.time)}\n\n${r.text}\n\n`).join('')).join('')+
-  '## 批注与回复\n\n'+doc.notes.map(citation).join('\n---\n\n')+'\n## 共写稿\n\n'+doc.draft
+  '## 批注与回复\n\n'+doc.notes.map(citation).join('\n---\n\n')+'\n## 共写稿\n\n'+exportDraft()
 }
 function download(what){
  const a=document.createElement('a')
@@ -219,11 +242,22 @@ function download(what){
  a.download=doc.title+'-'+({all:'共读记录',draft:'共写稿',next:'下一轮'})[what]+'.md'
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-function more(){
- dialog('管理对话',`<div class="actions">${btn('import','追加已有对话')}${btn('rename','重命名')}${btn('download','导出文字记录','all')}</div><p class="dim">共 ${rounds.length} 轮，${doc.messages.length} 条发言，${doc.notes.length} 条批注。</p><div class="row"><small>显示时间　${localZone?'录入时区':'北京时间'}</small>${btn('zone',localZone?'使用北京时间':'使用录入时区','','accent')}</div>`+
-  (doc.following?`<p>正在持续接入指定文件。停止后，现有记录仍然保留。</p>${btn('detach','停止接入','','accent')}`:''))
+function roundDetails(mid){
+ const t=active()
+ if(!t)return
+ const rows=t.items.filter(r=>!mid||r.id===mid)
+ dialog(mid?'发言详情':'本轮详情',`<h3>${esc(t.title)}</h3><div class="row"><span>${esc(t.topic)}</span>${btn('label','编辑标题与主题','','accent')}</div>`+
+  rows.map(r=>`<section class="detailRow"><div class="row"><b>${esc(who(r))}</b><time>${pretty(r.time)}</time></div>
+  <div class="clip">${esc(r.text.replace(/\*\*/g,''))}</div>${btn('whole','批注整条发言',r.id,'accent')}</section>`).join(''))
 }
-
+function more(){
+ const t=active()
+ dialog('更多',`<div class="moreList">${t?btn('details','本轮详情')+btn('turn','回到最新一轮',rounds.at(-1).id):''}
+ ${btn('append','续写对话')}${btn('handoff','下一轮讨论')}${btn('import','追加导入')}${btn('download','导出文字记录','all')}
+ ${btn('rename','重命名')}${btn('help','使用说明')}</div>
+ <div class="row"><span>${doc.messages.length} 条发言</span>${btn('zone',localZone?'改用北京时间':'改用录入时区')}</div>`+
+ (doc.following?`<div class="row"><span>本机持续接入中</span>${btn('detach','停止接入','','accent')}</div>`:''))
+}
 async function route(){
  $('panel').close()
  const [key,mid]=location.hash.slice(1).split('/')
@@ -268,10 +302,11 @@ async function run(cmd,val){
  if(inkPage?.pending)await inkPage.queue
  if(inkPage?.failed.size){toast('请先重试保存笔迹');return}
  if(cmd==='close'){$('panel').close();return}
+ if($('panel').open&&['details','label','whole','append','handoff','help','note','reply','carry','cite'].includes(cmd))$('panel').close()
  if(cmd==='cite'&&view==='write'){
   showDrawer()
   const d=$('draft')
-  d.setRangeText('\n'+citation(noteBy(val))+'\n',d.selectionStart,d.selectionEnd,'end')
+  d.setRangeText('\n'+draftCitation(noteBy(val))+'\n',d.selectionStart,d.selectionEnd,'end')
   d.oninput();d.focus();return
  }
  await saveDraft()
@@ -296,6 +331,8 @@ async function run(cmd,val){
  case 'label':editRound();break
  case 'view':drawer='';view=val;render();window.scrollTo(0,0);break
  case 'more':more();break
+ case 'details':roundDetails(val);break
+ case 'noteMenu':noteMenu(noteBy(val));break
  case 'rename':
   dialog('重命名',`<input id="title" aria-label="对话名称" maxlength="120" required value="${esc(doc.title)}">`,'保存',async()=>{
    await change({op:'rename',title:$('title').value});render()
@@ -334,7 +371,7 @@ async function run(cmd,val){
  case 'detach':await change({op:'detach'});render();break
  case 'sync':{const keep=view;await route();if(doc){view=keep;render()}break}
  case 'help':
-  dialog('如何接入对话',`<h3>粘贴或导入</h3><p>在「共读」首页点「新建对话」。每段发言另起一行，以「我：」「AI：」或「同伴：」开头。已有记录可从「更多」继续追加。</p><h3>持续记录本机对话</h3><p>在 Mac 上双击项目中的「接入会话.command」，选取指定的 Codex 或 Claude Code 会话 JSONL。接入后会持续读取新增文字，在「更多」可停止。</p><h3>纸面圈画</h3><p>右栏切换圈选、画笔和橡皮。圈选文字后可在工具区给圈内原句写批注。按 Esc 或点「完成」退出画笔。笔迹自动保存在本机，不会写进文字导出。</p><h3>从讨论到共写</h3><p>选中原句写下你的判断，点「回复」继续讨论。勾选「带入下一轮」后可复制给 AI，也能引用到共写稿。所有记录仅保存在本机。</p>`);break
+  dialog('如何接入对话',`<h3>粘贴或导入</h3><p>在「共读」首页点「新建对话」。每段发言另起一行，以「我：」「AI：」或「同伴：」开头。已有记录可从「更多」继续追加。</p><h3>持续记录本机对话</h3><p>在 Mac 上双击项目中的「接入会话.command」，选取指定的 Codex 或 Claude Code 会话 JSONL。接入后会持续读取新增文字，在「更多」可停止。</p><h3>纸面圈画</h3><p>右栏切换圈选、画笔和橡皮。圈选文字后可在工具区给圈内原句写批注。按 Esc 或点「完成」退出画笔。笔迹自动保存在本机，不会写进文字导出。</p><h3>从讨论到共写</h3><p>选中原句写下你的判断，点「回复」继续讨论。点阅读区上方的轮次可查看时间和批注整条发言。勾选「带入下一轮」后可复制给 AI，也能引用到共写稿。所有记录仅保存在本机。</p>`);break
  }
 }
 document.addEventListener('click',e=>{

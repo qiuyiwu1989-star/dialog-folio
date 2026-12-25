@@ -15,7 +15,7 @@ const symbols={
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[k]}"/></svg>`
 function drawerState(){
  const left=desktopLeft.matches?localStorage.folioLeft!=='off':drawer==='left'
- const right=desktopRight.matches?localStorage.folioRight!=='off':drawer==='right'
+ const right=view!=='notes'&&(desktopRight.matches?localStorage.folioRight!=='off':drawer==='right')
  const root=document.body
  root.classList.toggle('hasLeft',left)
  root.classList.toggle('hasRight',right)
@@ -60,23 +60,21 @@ function toc(focus=false){
  const reset=directoryKey!==signature
  if(reset){
   folded.clear();directoryKey=signature
-  if(topics&&!key)for(const name of names)if(!groups.get(name).some(t=>t.id===current))folded.add(name)
+  if(!key)for(const name of names)if(!groups.get(name).some(t=>t.id===current))folded.add(name)
  }
  $('total').textContent=(key?`${count} / `:'')+rounds.length+' 轮'
- document.querySelectorAll('[data-do=mode]').forEach(b=>{
-  b.classList.toggle('active',b.dataset.val===mode)
-  b.setAttribute('aria-pressed',String(b.dataset.val===mode))
- })
+ $('groupBy').value=mode
+ $('searchBtn').setAttribute('aria-expanded',String(!$('searchBox').hidden))
  const order=document.querySelector('[data-do=reverse]')
- order.textContent=desc?'倒序 ↓':'正序 ↑'
+ order.textContent=desc?'↓':'↑'
  order.title=desc?'改为最早在前':'改为最新在前'
  list.innerHTML=names.map(k=>{
   const items=groups.get(k)
   if(desc)items.reverse()
   const here=items.some(t=>t.id===current)
   if(focus&&here)folded.delete(k)
-  return `<details ${folded.has(k)?'':'open'}><summary><b>${esc(k)}</b><small>${items.length}</small></summary>`+
-   items.map(t=>`<button type="button" class="${t.id===current?'active':''}" aria-current="${t.id===current}" data-do="turn" data-val="${t.id}"><span>${mode==='order'?t.number+' · ':''}${esc(t.title)}</span><time>${dateOf(t).slice(mode==='time'?11:5)}</time></button>`).join('')+'</details>'
+  return `<details ${folded.has(k)?'':'open'}><summary><b>${esc(k)}</b></summary>`+
+   items.map(t=>`<button type="button" class="${t.id===current?'active':''}" title="${esc(t.title)}" aria-current="${t.id===current}" data-do="turn" data-val="${t.id}"><span>${mode==='order'?t.number+' · ':''}${esc(t.title)}</span></button>`).join('')+'</details>'
  }).join('')||'<p class="dim">没有匹配的内容</p>'
  list.querySelectorAll('details').forEach((d,i)=>{
   d.addEventListener('toggle',()=>{
@@ -88,10 +86,18 @@ function toc(focus=false){
  if(focus)centerItem()
 }
 function initDesk(){
+ $('groupBy').onchange=e=>{mode=e.target.value;localStorage.folioMode=mode;toc(true)}
+ $('searchBtn').onclick=()=>{
+  const box=$('searchBox')
+  box.hidden=!box.hidden
+  if(box.hidden){$('find').value='';toc(true)}
+  else{$('find').focus();toc()}
+ }
  $('find').oninput=()=>toc()
  $('find').onkeydown=e=>{if(e.key==='Enter')$('toc').querySelector('button')?.click()}
  document.addEventListener('keydown',e=>{
   if($('panel').open||!doc)return
+  if(e.key==='Escape'&&document.activeElement===$('find')){$('searchBtn').click();return}
   if(e.key==='Escape'){showDrawer();setTool('select');$('tools').hidden=true;return}
   if(e.target.matches('textarea,input,select'))return
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&view==='read'){
@@ -101,7 +107,7 @@ function initDesk(){
 }
 function setupDesk(t,index){
  if(directoryBook!==doc.id){
-  directoryBook=doc.id;$('find').value='';visibleRound='';drawer=''
+  directoryBook=doc.id;$('find').value='';visibleRound='';drawer='';$('searchBox').hidden=true
  }
  if(visibleRound!==current||view!=='read')tool='select'
  const nav=[['read','研讨原文'],['notes','我的批注'],['write','共写稿']]
@@ -109,36 +115,41 @@ function setupDesk(t,index){
  document.body.dataset.view=view
  $('name').textContent=doc.title
  $('name').title=doc.title+' · 重命名'
- $('nav').innerHTML=nav.map(([v,text])=>`<button data-do="view" data-val="${v}" class="${view===v?'active':''}">${text}${v==='notes'?`<small>${doc.notes.length}</small>`:''}</button>`).join('')
- const gutter=side=>`<button class="gutter" data-do="${side}">${icon(side)}<span>${side==='left'?'目录':'工具'}</span></button>`
+ $('nav').innerHTML=nav.map(([v,text])=>`<button data-do="view" data-val="${v}" aria-pressed="${view===v}" class="${view===v?'active':''}">${text}</button>`).join('')
+ const hasCarry=view==='notes'&&doc.notes.some(n=>n.carry)
+ $('primaryAction').innerHTML=view==='write'?btn('save','保存','','handoff'):hasCarry?btn('handoff','下一轮 ↗','','handoff'):btn('append','＋ 续写','','handoff')
+ const gutter=side=>`<button class="gutter" data-do="${side}" aria-label="${side==='left'?'目录':'工具'}">${icon(side)}</button>`
  const navButton=delta=>`<button class="arr" data-do="turn" title="${delta<0?'前一问':'后一问'}" data-val="${rounds[index+delta]?.id||''}" ${rounds[index+delta]?'':'disabled'}>${delta<0?'←':'→'}</button>`
- $('heading').innerHTML=`<div>${gutter('left')}${t&&view==='read'?`<div class="counter">${navButton(-1)}<span>${index+1} / ${rounds.length}</span>${navButton(1)}</div>`:''}</div>
- <div>${view==='read'&&t?btn('tool','完成','select','done')+btn('turn','最新',rounds.at(-1).id,'latest')+btn('tool','◯ 圈选','circle','quick')+btn('whole','＋ 批注',t.first.id,'quick'):''}
- ${btn('append','＋ 续写','','accent')}${btn('more','···','','more')}${gutter('right')}</div>`
+ $('heading').innerHTML=`${gutter('left')}${t&&view==='read'?`<div class="counter">${navButton(-1)}<button data-do="details" title="本轮详情">${index+1} / ${rounds.length}</button>${navButton(1)}</div>`:''}
+ <div>${btn('tool','完成','select','done')}<button data-do="more" title="更多" aria-label="更多" class="more">···</button>${view==='notes'?'':gutter('right')}</div>`
  drawerState()
  toc(visibleRound!==current)
  visibleRound=current
 }
 function renderMargin(notes){
  const lines=Array.from(document.querySelectorAll('#paper .body strong')).filter(s=>s.textContent.length>7).slice(0,3)
- const heading=(title,other='')=>`<div class="marginTitle"><h3>${title}</h3><small>${other}</small></div>`
  const tools=[['select','选词'],['circle','圈选'],['pen','画笔'],['erase','橡皮']]
  const palette=[['rust','朱砂'],['leaf','松绿'],['blue','黛蓝'],['ink','墨色']]
- const controls=heading('常用工具','<button id="inkStatus" aria-live="polite"></button>')+`<div id="brush">
- <div class="toolset">${tools.map(([k,n])=>`<button data-do="tool" data-val="${k}">${icon(k)}${n}</button>`).join('')}</div>
- <div class="inkline">${palette.map(([k,n])=>`<button data-do="color" data-val="${k}" aria-label="${n}" title="${n}" class="${k}"></button>`).join('')}
- <select id="weight" aria-label="笔宽"><option value="2">细</option><option value="4">中</option><option value="7">粗</option></select>
+ const controls=`<div id="brush">
+ <div class="toolset">${tools.map(([k,n])=>`<button data-do="tool" title="${inkHints[k]}" data-val="${k}">${icon(k)}${n}</button>`).join('')}</div>
+ <div class="inkline"><div class="colors">${palette.map(([k,n])=>`<button data-do="color" data-val="${k}" aria-label="${n}" title="${n}" class="${k}"></button>`).join('')}
+ <select id="weight" aria-label="笔宽"><option value="2">细</option><option value="4">中</option><option value="7">粗</option></select></div>
  <button data-do="undo" title="撤销" aria-label="撤销">${icon('undo')}</button><button data-do="redo" title="重做" aria-label="重做">${icon('redo')}</button></div>
- <div id="tip" class="dim"></div><button id="inkNote" class="accent" hidden data-do="inkNote">给圈内文字写批注</button></div>`
- const sample=lines.length?heading('值得重读')+lines.map((line,i)=>{
+ <button id="inkStatus" aria-live="polite"></button>
+ <button id="inkNote" class="accent" hidden data-do="inkNote">批注圈内文字</button></div>`
+ const sample=lines.length?`<details class="revisit"><summary>值得重读</summary>`+lines.map((line,i)=>{
   line.id='again'+i
   return btn('again',line.textContent,i,'reread')
- }).join(''):''
- const blank=`<p class="dim">选中原文，留下你的判断。</p><div class="legend">${kinds.map((k,i)=>`<span class="key${i}">${k}</span>`).join('')}</div>`
- $('margin').innerHTML=(view==='read'&&active()?controls:'')+
-   (view==='notes'?heading('下一轮讨论')+`<p class="dim">已带入 ${doc.notes.filter(n=>n.carry).length} 条批注。核对原句和回复后，再复制给 AI。</p>${btn('handoff','查看摘录 ↗','','accent')}`:
-   heading(view==='write'?'可引用的批注':'页边批注',notes.length+' 条')+(notes.length?notes.map(card).join(''):blank)+sample)+
-   `<div class="sideEnd">${btn('download','导出文字记录 ↗','all')}${btn('help','使用说明')}</div>`
+ }).join('')+'</details>':''
+ let content=''
+ if(view==='read'&&active()){
+  content=controls+`<button class="thoughtLink" data-do="whole" data-val="${active().first.id}">＋ 写下想法</button>`+
+   notes.map(card).join('')+sample
+ }else if(view==='write'){
+  content='<h3>引用批注</h3>'+(notes.length?notes.map(card).join(''):btn('view','回原文选一句话 →','read'))
+ }
+ $('margin').innerHTML=content
+ $('margin').scrollTop=0
  if($('weight')){
   $('weight').value=String(penWidth)
   $('weight').onchange=e=>{penWidth=Number(e.target.value);if(tool==='select'||tool==='erase')setTool('pen')}
@@ -210,10 +221,12 @@ function rawRange(el,range){
  if(quote.trim())return {mid,start,end,quote}
 }
 function reader(t,index){
- const message=r=>`<section class="message"><div class="by"><b class="avatar ${r.role}">${esc(r.role==='assistant'?'AI':Array.from(who(r))[0])}</b><b>${esc(who(r))}</b><time>${pretty(r.time).slice(11)}</time>${btn('whole','整条批注',r.id)}</div>
- <div class="body ${r.role}" id="m${r.id}" data-mid="${r.id}">${prose(r)}</div></section>`
- return `<div id="paper"><div class="meta"><button data-do="label" title="修改标题和主题">${dateOf(t).slice(0,10).replaceAll('-',' . ')}　/　${esc(t.topic)}</button>${btn('label','编辑标题与主题')}</div>
- <h1>${esc(t.title)}</h1>${t.items.map(message).join('')}
+ const message=r=>{
+  const mine=r.role==='user'&&who(r)==='我'
+  const by=mine?'':`<div class="by"><button data-do="details" title="查看发言详情" data-val="${r.id}">${esc(who(r))}</button></div>`
+  return `<section class="message">${by}<div class="body ${r.role}" id="m${r.id}" data-mid="${r.id}">${prose(r)}</div></section>`
+ }
+ return `<div id="paper"><h1>${esc(t.title)}</h1>${t.items.map(message).join('')}
  <svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="原文笔迹"></svg></div>
- <div class="paging row">${index?btn('turn','← 前一问',rounds[index-1].id):btn('left','目录')}${btn('append','＋ 续写')}${rounds[index+1]?btn('turn','后一问 →',rounds[index+1].id):btn('append','继续讨论 →')}</div>`
+ <div class="paging row">${index?btn('turn','← 前一问',rounds[index-1].id):btn('left','目录')}${doc.notes.some(n=>n.carry)?btn('handoff','下一轮讨论 ↗'):''}${rounds[index+1]?btn('turn','后一问 →',rounds[index+1].id):btn('append','续写 →')}</div>`
 }

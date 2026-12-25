@@ -159,7 +159,7 @@ function inkStatus(p){
  if($('inkNote')&&p===inkPage)$('inkNote').hidden=!lastCircle()
  const el=$('inkStatus')
  if(el&&inkPage===p){
-  el.textContent=p.failed.size?'重试保存':p.pending?'保存中…':p.strokes.size?`${p.strokes.size} 笔`:''
+  el.textContent=p.failed.size?'重试保存':p.pending?'保存中…':''
   el.dataset.do=p.failed.size?'retryInk':''
  }
 }
