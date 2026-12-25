@@ -4,11 +4,13 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const btn=(cmd,text,val='',cls='')=>`<button type="button" data-do="${cmd}" data-val="${esc(val)}" class="${cls}">${esc(text)}</button>`
 const kinds=['重点','认同','存疑','想法']
 const who=r=>r.author||({user:'我',assistant:'AI',peer:'同伴'}[r.role])
-const pretty=time=>time.slice(0,16).replace('T',' ')
+let localZone=localStorage.folioZone==='local'
+const beijing=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+const pretty=time=>localZone?time.slice(0,16).replace('T',' '):beijing.format(new Date(time))
 const options=(names,current)=>names.map(k=>`<option ${k===current?'selected':''}>${esc(k)}</option>`).join('')
 const dateOf=t=>pretty(t.first.time)
 let doc=null,books=[],rounds=[],current='',view='read',filter='',selected,working=false
-let mode=localStorage.folioMode||'time',desc=localStorage.folioOrder==='desc',timer,pending=false
+let mode=localStorage.folioMode||'topic',desc=localStorage.folioOrder==='desc',timer,pending=false
 function toast(s){
  clearTimeout(timer); $('toast').textContent=s;$('toast').hidden=false
  timer=setTimeout(()=>$('toast').hidden=true,3600)
@@ -23,7 +25,7 @@ function group(){
  rounds=[]
  for(const r of doc.messages){
   if(!rounds.length||r.role==='user'){
-   rounds.push({id:r.id,first:r,title:r.title||r.text.trim().replace(/\s+/g,' ').slice(0,35),topic:r.topic||'未分主题',items:[]})
+   rounds.push({number:rounds.length+1,id:r.id,first:r,title:r.title||r.text.trim().replace(/\s+/g,' ').slice(0,35),topic:r.topic||'未分主题',items:[]})
   }
   rounds.at(-1).items.push(r)
  }
@@ -62,6 +64,9 @@ async function change(op){
 function dirty(){return !!$('draft')&&$('draft').value!==doc?.draft}
 function status(){
  $('status').textContent=pending?'有新内容，点此更新':dirty()?'书稿尚未保存':doc?.error||(doc?.following?'持续接入中 · 仅存本机':'仅存本机')
+ $('live').textContent=pending?'有新内容':dirty()?'稿件待保存':doc?.error?'接入暂停':doc?.following?'本机同步':'仅存本机'
+ $('live').title=$('status').textContent
+ $('live').dataset.do=pending?'sync':''
  $('status').dataset.do=pending?'sync':''
 }
 function dialog(name,html,ok,submit){
@@ -112,6 +117,11 @@ function editRound(){
  })
 }
 function library(){
+ document.body.className=''
+ directoryBook='';drawer='';tool='select'
+ inkPage?.observer?.disconnect();inkPage=null;drag=null
+ $('margin').replaceChildren();$('toc').replaceChildren();$('name').textContent=''
+ $('tools').hidden=true
  doc=null;current='';rounds=[];pending=false;view='read'
  document.title='共读 · Dialog Folio'
  $('nav').innerHTML=btn('new','新建对话 ＋','','accent')
@@ -120,52 +130,11 @@ function library(){
  status()
 }
 function openRound(id){
+ drawer=''
  current=id||''
+ if(current)history.replaceState(null,'','#'+doc.id+'/'+current)
  if(current)localStorage['folio:'+doc.id]=current
  view='read';render();window.scrollTo(0,0)
-}
-function catalog(){
- dialog('对话目录',`<input id="find" type="search" placeholder="搜索原文、标题或主题" aria-label="搜索">
- <div class="row" id="filters">${btn('mode','按时间','time')}${btn('mode','按主题','topic')}<select id="jump" aria-label="跳至分组"></select>${btn('reverse','最早在前 ↑')}</div><div id="toc"></div>`,'')
- $('find').oninput=()=>toc(false)
- $('find').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('toc').querySelector('button')?.click()}}
- $('jump').onchange=e=>{
-  const h=$('toc').querySelectorAll('h3')[e.target.selectedIndex-1]
-  if(h)$('toc').scrollTop=h.nextElementSibling.offsetTop-h.offsetHeight
-  e.target.selectedIndex=0
- }
- toc(true)
-}
-function toc(focus){
- const groups=new Map(),key=$('find').value.toLowerCase().trim(),topics=mode==='topic'
- for(const t of rounds){
-  if(key&&![t.title,t.topic,...t.items.map(r=>r.text)].join(' ').toLowerCase().includes(key))continue
-  const name=topics?t.topic:dateOf(t).slice(0,10)
-  if(!groups.has(name))groups.set(name,[])
-  groups.get(name).push(t)
- }
- const names=[...groups.keys()]
- if(desc&&!topics)names.reverse()
- document.querySelectorAll('[data-do=mode]').forEach(b=>{b.classList.toggle('active',b.dataset.val===mode);b.setAttribute('aria-pressed',b.dataset.val===mode)})
- document.querySelector('[data-do=reverse]').textContent=desc?'最新在前 ↓':'最早在前 ↑'
- $('jump').innerHTML=options([topics?'跳至主题':'跳至日期',...names])
- $('toc').innerHTML=names.map(k=>{
-  const g=groups.get(k)
-  if(desc)g.reverse()
-  return `<h3>${esc(k)}</h3>`+g.map(t=>`<button type="button" class="${t.id===current?'active':''}" data-do="turn" data-val="${t.id}"><span>${esc(t.title)}</span><time>${dateOf(t).slice(topics?5:11)}</time></button>`).join('')
- }).join('')||'<p>没有匹配的内容。</p>'
- const el=$('toc').querySelector('.active')
- $('toc').scrollTop=focus&&el?el.offsetTop-($('toc').clientHeight-el.offsetHeight)/2:0
-}
-
-function annotated(r){
- const notes=doc.notes.filter(n=>n.mid===r.id)
- const cuts=[...new Set([0,r.text.length,...notes.flatMap(n=>[n.start,n.end])])].sort((a,b)=>a-b)
- return cuts.slice(1).map((end,i)=>{
-  const start=cuts[i],hit=notes.filter(n=>n.start<=start&&n.end>=end).at(-1)
-  const s=esc(r.text.slice(start,end))
-  return hit?`<mark class="${hit.circle?'oval':''}" data-kind="${hit.kind}" data-do="note" data-val="${hit.id}" title="${esc(hit.text||hit.kind)}">${s}</mark>`:s
- }).join('')
 }
 function card(n){
  const r=original(n.mid)
@@ -178,14 +147,10 @@ function render(){
  const t=active(),index=rounds.indexOf(t),page=$('page')
  document.title=doc.title+' · 共读'
  $('tools').hidden=true
- $('nav').innerHTML=btn('toc','目录')+[['read','原文'],['notes','批注'+(doc.notes.length?` ${doc.notes.length}`:'')],['write','共写']].map(([v,name])=>btn('view',name,v,view===v?'active':'')).join('')+btn('append','续写 ＋','','accent')
- $('heading').innerHTML=`<div class="row"><button class="eyebrow" data-do="rename">${esc(doc.title)}</button>${btn('more','更多 ···')}</div>`
+ setupDesk(t,index)
+ const notes=view==='read'?doc.notes.filter(n=>t?.items.some(m=>m.id===n.mid)):doc.notes
  if(view==='read'&&t){
-  const notes=doc.notes.filter(n=>t.items.some(m=>m.id===n.mid))
-  page.innerHTML=`<h1>${esc(t.title)}</h1><div class="row"><div>${dateOf(t)}　·　${esc(t.topic)}</div>${btn('label','改标题与主题')}</div>`+
-   t.items.map(r=>`<div class="by">${esc(who(r))}<span></span><time>${pretty(r.time).slice(11)}</time>${btn('whole','批注',r.id)}</div><div class="body ${r.role}" id="m${r.id}" data-mid="${r.id}">${annotated(r)}</div>`).join('')+
-   `<div class="paging row">${index?btn('turn','← 前一问',rounds[index-1].id):btn('toc','目录')}${btn('toc',`${index+1} / ${rounds.length}`)}${rounds[index+1]?btn('turn','后一问 →',rounds[index+1].id):btn('append','继续讨论 →')}</div>`+
-   notes.map(card).join('')
+  page.innerHTML=reader(t,index)
  }else if(view==='read'){
   page.innerHTML=`<h1>从第一句话开始</h1><div class="actions">${btn('append','写下第一问','','primary')}${btn('import','导入对话')}</div>`
  }else if(view==='notes'){
@@ -194,9 +159,12 @@ function render(){
    (list.length?list.slice().reverse().map(card).join(''):'<p class="dim">选中原文中的一句话，标出重点或写下想法。</p>')
   $('kind').onchange=e=>{filter=e.target.selectedIndex?e.target.value:'';render()}
  }else{
-  page.innerHTML=`<h1>共写稿</h1><label>引用下方的批注，或直接开始写作。<textarea id="draft" rows="12">${esc(doc.draft)}</textarea></label><div class="actions">${btn('save','保存书稿','','primary')}${btn('download','导出 Markdown','draft')}<small id="saved">已保存至本机</small></div>`+doc.notes.map(card).join('')
+  page.innerHTML=`<h1>共写稿</h1><label>引用页边批注，或直接开始写作。<textarea id="draft" rows="12">${esc(doc.draft)}</textarea></label><div class="actions">${btn('save','保存书稿','','primary')}${btn('download','导出 Markdown','draft')}<small id="saved">已保存至本机</small></div>`
   $('draft').oninput=()=>{$('saved').textContent=dirty()?'尚未保存':'已保存至本机';status()}
  }
+ renderMargin(notes)
+ bindInk()
+ updateTools()
  status()
 }
 function noteEditor(n){
@@ -216,16 +184,13 @@ function discuss(n){
 }
 function selectText(){
  $('tools').hidden=true
- if(view!=='read'||!doc||$('panel').open)return
+ if(tool!=='select'||view!=='read'||!doc||$('panel').open)return
  const s=getSelection()
  if(!s.rangeCount||s.isCollapsed)return
  const range=s.getRangeAt(0),el=range.startContainer.parentElement?.closest('.body')
  if(!el||!el.contains(range.endContainer))return
- const pre=document.createRange()
- pre.selectNodeContents(el);pre.setEnd(range.startContainer,range.startOffset)
- const start=pre.toString().length,quote=range.toString()
- if(!quote.trim())return
- selected={mid:el.dataset.mid,start,end:start+quote.length,quote}
+ selected=rawRange(el,range)
+ if(!selected)return
  const tools=$('tools'),box=range.getBoundingClientRect()
  tools.innerHTML=[...kinds,'圈出'].map(k=>btn('pick',k,k)).join('')
  tools.hidden=false
@@ -255,7 +220,7 @@ function download(what){
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function more(){
- dialog('管理对话',`<div class="actions">${btn('import','追加已有对话')}${btn('rename','重命名')}${btn('download','导出完整记录','all')}</div><p class="dim">共 ${rounds.length} 轮，${doc.messages.length} 条发言，${doc.notes.length} 条批注。</p>`+
+ dialog('管理对话',`<div class="actions">${btn('import','追加已有对话')}${btn('rename','重命名')}${btn('download','导出文字记录','all')}</div><p class="dim">共 ${rounds.length} 轮，${doc.messages.length} 条发言，${doc.notes.length} 条批注。</p><div class="row"><small>显示时间　${localZone?'录入时区':'北京时间'}</small>${btn('zone',localZone?'使用北京时间':'使用录入时区','','accent')}</div>`+
   (doc.following?`<p>正在持续接入指定文件。停止后，现有记录仍然保留。</p>${btn('detach','停止接入','','accent')}`:''))
 }
 
@@ -270,7 +235,7 @@ async function route(){
  pending=false
  const round=rounds.find(t=>t.items.some(m=>m.id===mid))
  openRound(round?.id||current)
- if(round)$('m'+mid).scrollIntoView({block:'center'})
+ if(round&&round.id!==mid)$('m'+mid).scrollIntoView({block:'center'})
 }
 async function saveDraft(){
  if(!dirty())return
@@ -280,9 +245,31 @@ async function saveDraft(){
  finally{draft.readOnly=false}
 }
 async function run(cmd,val){
- if(working)return
+ if(working||drag)return
+ if(cmd==='inkNote'){annotateCircle();return}
+ if(cmd==='zone'){
+  localZone=!localZone;localStorage.folioZone=localZone?'local':'beijing'
+  $('panel').close();directoryKey='';render();centerItem();return
+ }
+ if(cmd==='retryInk'){
+  for(const {op,s} of inkPage.failed.values())syncInk(inkPage,op,s)
+  return
+ }
+ if(cmd==='tool'||cmd==='color'){
+  if(cmd==='color'){penColor=val;setTool(['select','erase'].includes(tool)?'pen':tool)}
+  else setTool(tool===val?'select':val)
+  showDrawer()
+  return
+ }
+ if(cmd==='undo'||cmd==='redo'){inkStep(cmd);return}
+ if(cmd==='left'||cmd==='right'||cmd==='dismiss'||cmd==='toc'){
+  showDrawer(cmd==='dismiss'?'':cmd==='toc'?'left':cmd);return
+ }
+ if(inkPage?.pending)await inkPage.queue
+ if(inkPage?.failed.size){toast('请先重试保存笔迹');return}
  if(cmd==='close'){$('panel').close();return}
  if(cmd==='cite'&&view==='write'){
+  showDrawer()
   const d=$('draft')
   d.setRangeText('\n'+citation(noteBy(val))+'\n',d.selectionStart,d.selectionEnd,'end')
   d.oninput();d.focus();return
@@ -296,12 +283,18 @@ async function run(cmd,val){
  case 'book':history.pushState(null,'','#'+val);await route();break
  case 'import':newBook(true);break
  case 'append':append();break
- case 'toc':catalog();break
+ case 'again':{
+  showDrawer()
+  const el=$('again'+val)
+  el.scrollIntoView({block:'center'})
+  el.animate([{backgroundColor:'#efd393'},{backgroundColor:'transparent'}],1700)
+  break
+ }
  case 'turn':$('panel').close();openRound(val);break
  case 'mode':mode=val;localStorage.folioMode=mode;toc(true);break
  case 'reverse':desc=!desc;localStorage.folioOrder=desc?'desc':'asc';toc(false);break
  case 'label':editRound();break
- case 'view':view=val;render();window.scrollTo(0,0);break
+ case 'view':drawer='';view=val;render();window.scrollTo(0,0);break
  case 'more':more();break
  case 'rename':
   dialog('重命名',`<input id="title" aria-label="对话名称" maxlength="120" required value="${esc(doc.title)}">`,'保存',async()=>{
@@ -341,7 +334,7 @@ async function run(cmd,val){
  case 'detach':await change({op:'detach'});render();break
  case 'sync':{const keep=view;await route();if(doc){view=keep;render()}break}
  case 'help':
-  dialog('如何接入对话',`<h3>粘贴或导入</h3><p>在「共读」首页点「新建对话」。每段发言另起一行，以「我：」「AI：」或「同伴：」开头。已有记录可从「更多」继续追加。</p><h3>持续记录本机对话</h3><p>在 Mac 上双击项目中的「接入会话.command」，选取指定的 Codex 或 Claude Code 会话 JSONL。接入后会持续读取新增文字，在「更多」可停止。</p><h3>从讨论到共写</h3><p>选中原句写下你的判断，点「回复」继续讨论。勾选「带入下一轮」后可复制给 AI，也能引用到共写稿。所有记录仅保存在本机。</p>`);break
+  dialog('如何接入对话',`<h3>粘贴或导入</h3><p>在「共读」首页点「新建对话」。每段发言另起一行，以「我：」「AI：」或「同伴：」开头。已有记录可从「更多」继续追加。</p><h3>持续记录本机对话</h3><p>在 Mac 上双击项目中的「接入会话.command」，选取指定的 Codex 或 Claude Code 会话 JSONL。接入后会持续读取新增文字，在「更多」可停止。</p><h3>纸面圈画</h3><p>右栏切换圈选、画笔和橡皮。圈选文字后可在工具区给圈内原句写批注。按 Esc 或点「完成」退出画笔。笔迹自动保存在本机，不会写进文字导出。</p><h3>从讨论到共写</h3><p>选中原句写下你的判断，点「回复」继续讨论。勾选「带入下一轮」后可复制给 AI，也能引用到共写稿。所有记录仅保存在本机。</p>`);break
  }
 }
 document.addEventListener('click',e=>{
@@ -352,7 +345,7 @@ document.addEventListener('click',e=>{
  })
 })
 async function refresh(){
- if(working||document.hidden||$('panel').open||getSelection().toString())return
+ if(working||drag||inkPage?.failed.size||inkPending||document.hidden||$('panel').open||getSelection().toString())return
  const prev=doc
  const list=await api('/books')
  if(prev!==doc||working||$('panel').open)return
@@ -364,17 +357,18 @@ async function refresh(){
  if(!item||item.version===doc.version)return
  if(view!=='read'||dirty()){pending=true;status();return}
  const next=await api('/books/'+doc.id)
- if(prev!==doc||view!=='read'||working||getSelection().toString()||$('panel').open)return
+ if(prev!==doc||view!=='read'||working||drag||inkPending||inkPage?.failed.size||getSelection().toString()||$('panel').open)return
  const y=window.scrollY
  install(next);render();window.scrollTo(0,y);toast('对话已更新，保留当前阅读位置')
 }
 window.addEventListener('beforeunload',e=>{
- if(dirty()||working||$('panel').open&&$('form').querySelector('textarea:not([readonly])')?.value){
+ if(inkPending||inkPage?.failed.size||dirty()||working||$('panel').open&&$('form').querySelector('textarea:not([readonly])')?.value){
   e.preventDefault();e.returnValue=''
  }
 })
 window.addEventListener('popstate',async()=>{
  try{await saveDraft();await route()}catch(e){toast(e.message)}
 })
+initDesk()
 route().catch(err=>{toast(err.message);$('page').innerHTML=btn('home','返回我的对话')})
 setInterval(()=>refresh().catch(()=>{$('status').textContent='暂时离线，请检查本机服务'}),5000)

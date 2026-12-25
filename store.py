@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import sqlite3
 import uuid
+import ink
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -117,6 +118,7 @@ class Store:
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "folio.sqlite3"
         with self.db() as db:
+            ink.initialise(db)
             db.execute("""CREATE TABLE IF NOT EXISTS books(
                 id TEXT PRIMARY KEY, updated TEXT, content TEXT, source TEXT UNIQUE,
                 position INTEGER DEFAULT 0, identity TEXT DEFAULT '')""")

@@ -8,9 +8,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from store import Conflict, Store
+import ink
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = {"/": ("web/index.html", "text/html"), "/ui.js": ("web/ui.js", "text/javascript"),
+ASSETS = {"/ink.js": ("web/ink.js", "text/javascript"),
+          "/desk.js": ("web/desk.js", "text/javascript"),
+          "/desk.css": ("web/desk.css", "text/css"),
+          "/": ("web/index.html", "text/html"), "/ui.js": ("web/ui.js", "text/javascript"),
           "/style.css": ("web/style.css", "text/css"), "/demo": ("examples/demo.json", "application/json")}
 
 
@@ -48,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send((ROOT / name).read_bytes(), fmt=fmt)
         if not self.request_ok():
             return self.send({"error": "只接受本地页面访问"}, 403)
+        if path.startswith("/ink/") and len(path.split("/")) == 4:
+            return self.send(ink.paths(self.server.store, *path.split("/")[2:]))
         if path == "/books":
             return self.send(self.server.store.list())
         if path.startswith("/books/"):
@@ -58,13 +64,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send({}, 404)
 
     def do_POST(self):
-        if not self.request_ok() or self.path != "/change" or self.headers.get_content_type() != "application/json":
+        if not self.request_ok() or self.path not in ("/change", "/ink") or self.headers.get_content_type() != "application/json":
             return self.send({"error": "请求来源或格式不正确"}, 403)
         try:
             size = int(self.headers.get("Content-Length", 0))
             if not 0 < size <= 24 * 1024 * 1024:
                 return self.send({"error": "单次导入请勿超过 24 MB，大型 JSONL 请用持续接入"}, 413)
             data = json.loads(self.rfile.read(size))
+            if self.path == "/ink":
+                return self.send(ink.update(self.server.store, data))
             self.send(self.server.store.apply(data))
         except Conflict as exc:
             self.send({"error": str(exc)}, 409)

@@ -5,18 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>共读 · Dialog Folio</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/desk.css">
+<script defer src="/ink.js"></script>
+<script defer src="/desk.js"></script>
 <script defer src="/ui.js"></script>
 </head>
 <body>
 <header><div class="wrap">
-<button data-do="home" class="brand" title="所有对话">共读<i>。</i></button>
+<div class="identity"><button data-do="home" class="brand" title="所有对话">
+<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M5.5 9q5 0 9.5 4v11q-4-3-9.5-3zM17 14q4-4 9.5-5v12q-5 .5-9.5 3zM16.5 12Q18 6 24 5q-1 4-7.5 7"/></svg>共读</button>
+<button id="name" data-do="rename" class="onlyDesk"></button></div>
 <nav id="nav" aria-label="阅读导航"></nav>
+<div class="tray onlyDesk"><button id="live" data-do="sync"></button><button class="handoff" data-do="handoff">下一轮讨论 <span>↗</span></button></div>
 </div></header>
+<div id="workspace">
+<aside class="onlyDesk" id="outline" aria-label="研讨目录">
+<div class="findbar"><input id="find" type="search" placeholder="搜索对话原文" aria-label="搜索对话原文"></div>
+<div class="row summary"><b>研讨目录</b><span id="total"></span></div>
+<div id="filters" class="row"><button data-do="mode" data-val="time">按时间</button><button data-do="mode" data-val="topic">按主题</button><button data-do="mode" data-val="order">按轮次</button><button data-do="reverse">最早在前 ↑</button></div>
+<div id="toc"></div>
+<div class="sideFoot"><button data-do="home">所有对话</button><button data-do="import">导入对话</button><button data-do="new">＋ 新建</button></div>
+</aside>
 <main>
 <section id="heading"></section>
 <article id="page"></article>
 <footer><button id="status" aria-live="polite">仅存本机</button><button data-do="help">如何接入对话</button></footer>
 </main>
+<aside class="onlyDesk" id="margin" aria-label="工具与批注"></aside>
+</div>
+<button id="veil" data-do="dismiss" aria-label="关闭侧栏"></button>
 <dialog id="panel"><div class="row"><h2 id="panelTitle"></h2><button data-do="close" aria-label="关闭" class="close">×</button></div>
 <form id="form"></form><div role="alert" id="error"></div></dialog>
 <div id="tools" hidden></div>
